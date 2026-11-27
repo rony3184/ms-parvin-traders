@@ -80,25 +80,65 @@ footer{background:#091a2b;color:#c3d0dc;padding:45px 0 20px}.footgrid{display:gr
 </section>
 <script>
 (()=>{
- const panel=document.getElementById('pt-chat-panel'), launch=document.getElementById('pt-chat-launch');
- const close=document.getElementById('pt-chat-close'), form=document.getElementById('pt-chat-form');
- const input=document.getElementById('pt-chat-input'), messages=document.getElementById('pt-chat-messages'), send=document.getElementById('pt-chat-send');
+ const panel=document.getElementById('pt-chat-panel'),launch=document.getElementById('pt-chat-launch');
+ const close=document.getElementById('pt-chat-close'),form=document.getElementById('pt-chat-form');
+ const input=document.getElementById('pt-chat-input'),messages=document.getElementById('pt-chat-messages'),send=document.getElementById('pt-chat-send');
  const add=(text,who)=>{const d=document.createElement('div');d.className='pt-msg '+(who==='user'?'pt-user':'pt-bot');d.textContent=text;messages.appendChild(d);messages.scrollTop=messages.scrollHeight;};
- const wa=(text)=>'https://wa.me/8801821507565?text='+encodeURIComponent(text);
- const answers=[
-  {keys:['hello','hi','হ্যালো','আসসালামু','নমস্কার'],a:'স্বাগতম! M/S PARVIN TRADERS-এ যোগাযোগ করার জন্য ধন্যবাদ। আমরা Customs Clearing & Forwarding (C&F) সেবা দিই। আপনি Import, Export, প্রয়োজনীয় কাগজপত্র, নাকি quotation সম্পর্কে জানতে চান?'},
-  {keys:['import','আমদানি','ইমপোর্ট'],a:'আমদানি পণ্যের C&F কাজের জন্য সাধারণত Commercial Invoice, Packing List, Bill of Lading/Air Waybill, L/C বা সংশ্লিষ্ট payment documents, এবং পণ্যের ধরন অনুযায়ী অনুমতি/সনদ লাগতে পারে। সঠিক তালিকা পণ্য ও shipment অনুযায়ী পরিবর্তিত হয়।'},
-  {keys:['export','রপ্তানি','এক্সপোর্ট'],a:'রপ্তানি C&F কাজে সাধারণত Commercial Invoice, Packing List, EXP form/ব্যাংকিং কাগজপত্র, Shipping Bill/Export Declaration এবং পণ্যভিত্তিক অনুমোদন প্রয়োজন হতে পারে। পণ্য ও গন্তব্য অনুযায়ী তালিকা যাচাই করতে হবে।'},
-  {keys:['document','কাগজ','ডকুমেন্ট','paper'],a:'সাধারণ কাগজপত্রের মধ্যে Invoice, Packing List, Bill of Lading/Air Waybill, L/C বা payment documents এবং পণ্যভিত্তিক অনুমতি থাকতে পারে। আপনার পণ্যের নাম ও Import/Export জানালে আমরা প্রাথমিক তালিকা জানাতে পারব।'},
-  {keys:['quotation','quote','খরচ','চার্জ','দাম','rate','রেট'],a:'C&F চার্জ জানতে পণ্যের নাম, HS Code (জানা থাকলে), আমদানি না রপ্তানি, পণ্যের পরিমাণ/ওজন, পোর্ট/এয়ারপোর্ট এবং shipment-এর আনুমানিক তারিখ দিন। বিস্তারিত quotation-এর জন্য WhatsApp-এ তথ্য পাঠাতে পারেন।'},
-  {keys:['hs code','এইচএস কোড','শুল্ক','duty','customs duty','ট্যাক্স','tax'],a:'HS Code ও শুল্কহার পণ্যের সঠিক বিবরণ, উপাদান, ব্যবহার এবং প্রযোজ্য Customs Tariff-এর ওপর নির্ভর করে। শুধু নাম শুনে নির্ভুল শুল্ক বলা নিরাপদ নয়। পণ্যের বিস্তারিত দিয়ে আমাদের টিমের সাথে যাচাই করুন।'},
-  {keys:['contact','যোগাযোগ','phone','ফোন','whatsapp','হোয়াটসঅ্যাপ','হোয়াটসঅ্যাপ'],a:'M/S PARVIN TRADERS\nWhatsApp: +8801821507565\nPhone: 01741675855\nEmail: parvin.traders@yahoo.com\nঠিকানা: 93, South Kamlapur, 2nd Floor, Dhaka।'},
-  {keys:['location','ঠিকানা','address','অফিস'],a:'আমাদের অফিস: 93, South Kamlapur, 2nd Floor, Dhaka। ফোন: 01741675855। WhatsApp: +8801821507565।'}
+ const wa=text=>'https://wa.me/8801821507565?text='+encodeURIComponent(text);
+ const isBn=t=>/[\u0980-\u09FF]/.test(t);
+ let lead=null;
+ const bn={
+  welcome:'স্বাগতম! আমি M/S PARVIN TRADERS-এর বিনামূল্যের C&F সহকারী। Import, Export, কাগজপত্র, Customs Duty অথবা quotation সম্পর্কে প্রশ্ন করুন।',
+  import:'আমদানি পণ্যের C&F কাজের জন্য সাধারণত Commercial Invoice, Packing List, Bill of Lading/Air Waybill, L/C বা payment documents এবং পণ্যের ধরন অনুযায়ী অনুমতি/সনদ লাগতে পারে। সঠিক তালিকা পণ্য ও shipment অনুযায়ী বদলায়।',
+  export:'রপ্তানি C&F কাজে সাধারণত Commercial Invoice, Packing List, EXP form/ব্যাংকিং কাগজপত্র, Shipping Bill/Export Declaration এবং পণ্যভিত্তিক অনুমোদন প্রয়োজন হতে পারে। পণ্য ও গন্তব্য অনুযায়ী তালিকা যাচাই করতে হবে।',
+  docs:'সাধারণ কাগজপত্রের মধ্যে Invoice, Packing List, Bill of Lading/Air Waybill, L/C বা payment documents এবং পণ্যভিত্তিক অনুমতি থাকতে পারে। পণ্য ও shipment অনুযায়ী চূড়ান্ত তালিকা নিশ্চিত করতে হবে।',
+  duty:'HS Code ও শুল্কহার পণ্যের সঠিক বিবরণ, উপাদান, ব্যবহার এবং প্রযোজ্য Customs Tariff-এর ওপর নির্ভর করে। শুধু পণ্যের নাম শুনে নির্ভুল শুল্ক বলা নিরাপদ নয়।',
+  quote:'অবশ্যই। কোটেশনের জন্য কয়েকটি তথ্য নেব। প্রথমে আপনার নাম লিখুন।',
+  contact:'M/S PARVIN TRADERS\nWhatsApp: +8801821507565\nPhone: 01741675855\nEmail: parvin.traders@yahoo.com\nঠিকানা: 93, South Kamlapur, 2nd Floor, Dhaka।',
+  fallback:'আপনার প্রশ্নটি বুঝতে আরও কিছু তথ্য প্রয়োজন। আমরা Customs Clearing & Forwarding (C&F) বিষয়ে সহায়তা করি। আপনার পণ্যের নাম ও Import/Export লিখুন, অথবা বিস্তারিত জানাতে WhatsApp ব্যবহার করুন।',
+  legal:'গুরুত্বপূর্ণ শুল্ক/আইনি সিদ্ধান্তের আগে সংশ্লিষ্ট কর্তৃপক্ষ বা আমাদের টিমের সাথে যাচাই করুন।'
+ };
+ const en={
+  welcome:'Welcome to M/S PARVIN TRADERS. I am the free C&F assistant. Ask about Import, Export, documents, customs duty, or a quotation.',
+  import:'Import clearance commonly requires a Commercial Invoice, Packing List, Bill of Lading/Air Waybill, L/C or payment documents, and product-specific permits/certificates where applicable. The exact list depends on the goods and shipment.',
+  export:'Export clearance commonly involves a Commercial Invoice, Packing List, EXP/banking documents, Shipping Bill or Export Declaration, and product-specific approvals where applicable. Requirements depend on the goods and destination.',
+  docs:'Common documents may include an Invoice, Packing List, Bill of Lading/Air Waybill, L/C or payment documents, and product-specific permits. The final list must be confirmed for your shipment.',
+  duty:'HS codes and customs duty depend on the exact product description, material, use, and applicable Customs Tariff. A reliable duty estimate cannot be given from a short product name alone.',
+  quote:'Certainly. I will collect a few details for a quotation. First, please enter your name.',
+  contact:'M/S PARVIN TRADERS\nWhatsApp: +8801821507565\nPhone: 01741675855\nEmail: parvin.traders@yahoo.com\nAddress: 93, South Kamlapur, 2nd Floor, Dhaka.',
+  fallback:'I can help with Customs Clearing & Forwarding (C&F). Please mention whether this is Import or Export and provide the product name, or contact us on WhatsApp.',
+  legal:'Please verify important customs, tax, and legal decisions with the relevant authority or our team.'
+ };
+ const steps=[
+  {key:'name',bn:'আপনার নাম লিখুন।',en:'Please enter your name.'},
+  {key:'phone',bn:'আপনার মোবাইল নম্বর লিখুন।',en:'Please enter your mobile number.'},
+  {key:'type',bn:'এটি Import নাকি Export? লিখুন।',en:'Is this for Import or Export?'},
+  {key:'product',bn:'পণ্যের নাম ও সংক্ষিপ্ত বিবরণ লিখুন।',en:'Enter the product name and a short description.'},
+  {key:'quantity',bn:'পরিমাণ/ওজন/প্যাকেজের তথ্য লিখুন।',en:'Enter quantity, weight, or package details.'},
+  {key:'port',bn:'কোন পোর্ট/এয়ারপোর্ট? জানা না থাকলে “জানি না” লিখুন।',en:'Which port/airport? Type “not sure” if unknown.'}
  ];
- function reply(q){
-  const t=q.toLowerCase();
-  for(const item of answers){if(item.keys.some(k=>t.includes(k)))return item.a;}
-  return 'আপনার প্রশ্নটি বুঝতে আরও কিছু তথ্য প্রয়োজন। আমরা Customs Clearing & Forwarding (C&F) বিষয়ে সহায়তা করি। Import/Export, পণ্যের নাম, পরিমাণ এবং পোর্টের তথ্য লিখুন অথবা নিচের WhatsApp লিংকে সরাসরি আমাদের জানান।\n\nএটি স্বয়ংক্রিয় FAQ সহকারী—জটিল বা হালনাগাদ শুল্ক/আইনি বিষয়ে আমাদের টিমের সাথে যাচাই করুন।';
+ function startLead(lang){lead={step:0,lang,data:{}};return lang==='bn'?bn.quote:en.quote;}
+ function leadReply(q){
+  const step=steps[lead.step];lead.data[step.key]=q;lead.step++;
+  if(lead.step<steps.length){return lead.lang==='bn'?steps[lead.step].bn:steps[lead.step].en;}
+  const d=lead.data,body='আসসালামু আলাইকুম, M/S PARVIN TRADERS। আমার C&F quotation প্রয়োজন।\nনাম: '+d.name+'\nমোবাইল: '+d.phone+'\nধরন: '+d.type+'\nপণ্য: '+d.product+'\nপরিমাণ: '+d.quantity+'\nপোর্ট/এয়ারপোর্ট: '+d.port+'\nঅনুগ্রহ করে যোগাযোগ করে quotation জানাবেন।';
+  lead=null;
+  add(langText('তথ্যগুলো নেওয়া হয়েছে। নিচের বাটনে চাপ দিলে আপনার WhatsApp খুলবে এবং তথ্যগুলো মেসেজে যুক্ত থাকবে।','Details collected. Tap below to open WhatsApp with your enquiry ready.'),'bot');
+  const a=document.createElement('a');a.href=wa(body);a.target='_blank';a.rel='noopener';a.textContent='WhatsApp-এ কোটেশন পাঠান / Send quotation on WhatsApp';a.style.cssText='display:inline-block;margin:4px 8px 12px;color:#087e8b;font-weight:700;';messages.appendChild(a);messages.scrollTop=messages.scrollHeight;
+  return null;
+ }
+ function langText(b,e){return b+'\n'+e;}
+ function answer(q){
+  const t=q.toLowerCase(),bnMode=isBn(q);
+  if(lead)return leadReply(q);
+  if(/(quote|quotation|কোটেশন|দর|চার্জ|খরচ|rate)/i.test(t))return startLead(bnMode?'bn':'en');
+  if(/(hello|hi|হ্যালো|আসসালামু|নমস্কার|সালাম)/i.test(t))return bnMode?bn.welcome:en.welcome;
+  if(/(import|আমদানি|ইমপোর্ট)/i.test(t))return bnMode?bn.import:en.import;
+  if(/(export|রপ্তানি|এক্সপোর্ট)/i.test(t))return bnMode?bn.export:en.export;
+  if(/(document|কাগজ|ডকুমেন্ট|paper)/i.test(t))return bnMode?bn.docs:en.docs;
+  if(/(hs code|এইচএস কোড|শুল্ক|duty|customs duty|tax|ট্যাক্স)/i.test(t))return bnMode?bn.duty:en.duty;
+  if(/(contact|যোগাযোগ|phone|ফোন|whatsapp|হোয়াটসঅ্যাপ|হোয়াটসঅ্যাপ|address|ঠিকানা)/i.test(t))return bnMode?bn.contact:en.contact;
+  return bnMode?bn.fallback:en.fallback;
  }
  launch.addEventListener('click',()=>{panel.classList.add('pt-open');input.focus();});
  close.addEventListener('click',()=>panel.classList.remove('pt-open'));
@@ -106,11 +146,10 @@ footer{background:#091a2b;color:#c3d0dc;padding:45px 0 20px}.footgrid{display:gr
  form.addEventListener('submit',e=>{
   e.preventDefault();const q=input.value.trim();if(!q)return;
   add(q,'user');input.value='';
-  add(reply(q),'bot');
-  const link=document.createElement('a');link.href=wa('আসসালামু আলাইকুম, M/S PARVIN TRADERS। আমার C&F বিষয়ে সহায়তা প্রয়োজন।\nপ্রশ্ন/বিস্তারিত: '+q);link.target='_blank';link.rel='noopener';link.textContent='WhatsApp-এ বিস্তারিত পাঠান';link.style.cssText='display:inline-block;margin:4px 0 10px 8px;color:#087e8b;font-weight:700;';
-  messages.appendChild(link);messages.scrollTop=messages.scrollHeight;
+  const response=answer(q);if(response)add(response,'bot');
+  messages.scrollTop=messages.scrollHeight;
  });
- add('আসসালামু আলাইকুম! আমি M/S PARVIN TRADERS-এর বিনামূল্যের C&F FAQ সহকারী। কীভাবে সাহায্য করতে পারি?','bot');
+ add(bn.welcome,'bot');
 })();
 </script>
 
